@@ -4,9 +4,11 @@ import {
   BiometricAuthProvider,
   useBiometricAuth,
 } from './context/BiometricAuthContext';
+import { useDailyExpenseReminder } from './hooks/useDailyExpenseReminder';
 
 function AppContent() {
   const { isLocked } = useBiometricAuth();
+  useDailyExpenseReminder();
 
   return (
     <>

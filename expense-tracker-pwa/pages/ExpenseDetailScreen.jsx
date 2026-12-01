@@ -1,27 +1,68 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { IoClose, IoExpandOutline } from 'react-icons/io5';
+import {
+  IoCameraOutline,
+  IoClose,
+  IoExpandOutline,
+  IoImagesOutline,
+  IoRefreshOutline,
+  IoTrashOutline,
+} from 'react-icons/io5';
 import { useExpenses } from '../src/context/ExpensesContext';
+import CameraCaptureModal from '../src/components/CameraCaptureModal';
 import CategoryBadge from '../src/components/CategoryBadge';
 import NewExpenseModal from '../src/components/NewExpenseModal';
-import { getReceiptThumbnail } from '../src/services/cloudinary';
+import { useNetworkStatus } from '../src/hooks/useNetworkStatus';
+import { getReceiptThumbnail, uploadReceipt } from '../src/services/cloudinary';
 import { formatCurrency, formatDate } from '../src/utils/format';
+import { optimizeReceiptImage } from '../src/utils/receiptImage';
 import './ExpenseDetailScreen.css';
 
 export default function ExpenseDetailScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { expenses, removeExpense } = useExpenses();
+  const isOnline = useNetworkStatus();
+  const {
+    expenses,
+    removeExpense,
+    updateExpenseReceipt,
+    enqueueReceiptUpload,
+    retryPendingReceipts,
+  } = useExpenses();
+
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isCustomCameraOpen, setIsCustomCameraOpen] = useState(false);
   const [isReceiptViewerOpen, setIsReceiptViewerOpen] = useState(false);
   const [failedDetailUrl, setFailedDetailUrl] = useState(null);
+  const [localPendingUrl, setLocalPendingUrl] = useState(null);
+  const [isUpdatingReceipt, setIsUpdatingReceipt] = useState(false);
+  const [receiptActionFeedback, setReceiptActionFeedback] = useState('');
+  const [receiptActionError, setReceiptActionError] = useState('');
+
   const lightboxRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   // La URL es la fuente de verdad: el gasto se busca en el Context a partir del id de la ruta.
   const expense = expenses.find((item) => String(item.id) === String(id));
   const receiptUrl = expense?.receiptUrl ?? null;
+
+  useEffect(() => {
+    if (!expense?.pendingReceiptBlob) {
+      setLocalPendingUrl(null);
+      return undefined;
+    }
+
+    const objectUrl = URL.createObjectURL(expense.pendingReceiptBlob);
+    setLocalPendingUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [expense?.pendingReceiptBlob]);
+
+  const fullScreenImageUrl = localPendingUrl || receiptUrl;
 
   // Sincroniza el estado del <dialog> visor de comprobante en pantalla completa.
   useEffect(() => {
@@ -33,7 +74,7 @@ export default function ExpenseDetailScreen() {
     } else if (!isReceiptViewerOpen && dialog.open) {
       dialog.close();
     }
-  }, [isReceiptViewerOpen, receiptUrl]);
+  }, [isReceiptViewerOpen, fullScreenImageUrl]);
 
   useEffect(() => {
     const dialog = lightboxRef.current;
@@ -42,9 +83,8 @@ export default function ExpenseDetailScreen() {
     const handleClose = () => setIsReceiptViewerOpen(false);
     dialog.addEventListener('close', handleClose);
     return () => dialog.removeEventListener('close', handleClose);
-  }, [receiptUrl]);
+  }, [fullScreenImageUrl]);
 
-  // Si se entró directo por URL no hay historial previo: vuelve al listado.
   const handleBack = () =>
     location.key === 'default' ? navigate('/expenses') : navigate(-1);
 
@@ -57,6 +97,92 @@ export default function ExpenseDetailScreen() {
     if (confirmed) {
       removeExpense(expense.id);
       navigate('/expenses');
+    }
+  };
+
+  const handleReplaceReceiptFile = async (file) => {
+    if (!file || !expense) return;
+
+    if (!file.type.startsWith('image/')) {
+      setReceiptActionError('El archivo elegido no es una imagen válida.');
+      return;
+    }
+
+    setIsUpdatingReceipt(true);
+    setReceiptActionError('');
+    setReceiptActionFeedback('');
+
+    try {
+      const optimized = await optimizeReceiptImage(file);
+
+      if (!navigator.onLine) {
+        await enqueueReceiptUpload(
+          expense.id,
+          optimized.blob,
+          file.name || 'comprobante.jpg'
+        );
+        setReceiptActionFeedback(
+          'Sin conexión: el nuevo comprobante quedó en cola (IndexedDB) y se subirá automáticamente al volver internet.'
+        );
+        return;
+      }
+
+      try {
+        const uploadedUrl = await uploadReceipt(optimized.blob);
+        await updateExpenseReceipt(expense.id, uploadedUrl);
+        setFailedDetailUrl(null);
+        setReceiptActionFeedback('Comprobante actualizado correctamente.');
+      } catch (uploadErr) {
+        // Si la red falla en medio de la subida, lo encolamos en IndexedDB para no perderlo.
+        await enqueueReceiptUpload(
+          expense.id,
+          optimized.blob,
+          file.name || 'comprobante.jpg'
+        );
+        setReceiptActionFeedback(
+          `No hubo conexión estable (${
+            uploadErr instanceof Error ? uploadErr.message : 'error de red'
+          }). El comprobante quedó en cola y se subirá solo al reconectar.`
+        );
+      }
+    } catch (err) {
+      setReceiptActionError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo procesar el nuevo comprobante.'
+      );
+    } finally {
+      setIsUpdatingReceipt(false);
+    }
+  };
+
+  const handleFileInputChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    await handleReplaceReceiptFile(file);
+  };
+
+  const handleRemoveReceipt = async () => {
+    if (!expense || isUpdatingReceipt) return;
+    const confirmed = window.confirm(
+      '¿Querés quitar el comprobante adjunto de este gasto?'
+    );
+    if (!confirmed) return;
+
+    setIsUpdatingReceipt(true);
+    setReceiptActionError('');
+    setReceiptActionFeedback('');
+
+    try {
+      await updateExpenseReceipt(expense.id, null);
+      setIsReceiptViewerOpen(false);
+      setReceiptActionFeedback('Comprobante eliminado del gasto.');
+    } catch (err) {
+      setReceiptActionError(
+        err instanceof Error ? err.message : 'No se pudo quitar el comprobante.'
+      );
+    } finally {
+      setIsUpdatingReceipt(false);
     }
   };
 
@@ -87,8 +213,15 @@ export default function ExpenseDetailScreen() {
 
   const title = expense.title ?? expense.name ?? expense.nombre;
   const createdAt = expense.createdAt ?? expense.date;
-  const detailReceiptUrl = getReceiptThumbnail(receiptUrl, 800);
-  const hasDetailImageError = Boolean(detailReceiptUrl) && failedDetailUrl === detailReceiptUrl;
+  const detailReceiptUrl =
+    localPendingUrl || getReceiptThumbnail(receiptUrl, 800);
+  const hasAnyReceipt = Boolean(
+    detailReceiptUrl || expense.hasPendingReceiptUpload
+  );
+  const hasDetailImageError =
+    Boolean(detailReceiptUrl) &&
+    !localPendingUrl &&
+    failedDetailUrl === detailReceiptUrl;
 
   const handleCloseLightbox = () => {
     const dialog = lightboxRef.current;
@@ -155,10 +288,33 @@ export default function ExpenseDetailScreen() {
             <div className="expense-detail__field">
               <dt>Comprobante</dt>
               <dd>
+                {expense.hasPendingReceiptUpload && (
+                  <div className="expense-detail__queue-banner" role="status">
+                    <span>
+                      {expense.isUploadingQueuedReceipt
+                        ? '☁️ Subiendo comprobante pendiente a Cloudinary…'
+                        : '⏳ Comprobante guardado en cola offline (IndexedDB). Se subirá automáticamente al conectar.'}
+                    </span>
+                    {isOnline && !expense.isUploadingQueuedReceipt && (
+                      <button
+                        type="button"
+                        className="expense-detail__receipt-retry"
+                        onClick={retryPendingReceipts}
+                      >
+                        <IoRefreshOutline aria-hidden="true" />
+                        <span>Subir ahora</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {detailReceiptUrl ? (
                   hasDetailImageError ? (
                     <div className="expense-detail__receipt-fallback">
-                      <p>No se pudo cargar la imagen del comprobante. Verificá tu conexión.</p>
+                      <p>
+                        No se pudo cargar la imagen del comprobante. Verificá tu
+                        conexión.
+                      </p>
                       <button
                         type="button"
                         className="expense-detail__receipt-retry"
@@ -189,7 +345,71 @@ export default function ExpenseDetailScreen() {
                     </button>
                   )
                 ) : (
-                  'Sin comprobante.'
+                  <p className="expense-detail__no-receipt">Sin comprobante.</p>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="expense-detail__hidden-input"
+                  onChange={handleFileInputChange}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+
+                <div className="expense-detail__receipt-tools">
+                  <button
+                    type="button"
+                    className="expense-detail__receipt-tool-btn expense-detail__receipt-tool-btn--secondary"
+                    onClick={() => setIsCustomCameraOpen(true)}
+                    disabled={isUpdatingReceipt}
+                  >
+                    <IoCameraOutline aria-hidden="true" />
+                    <span>
+                      {hasAnyReceipt ? 'Cambiar con cámara guía' : 'Tomar con cámara guía'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="expense-detail__receipt-tool-btn expense-detail__receipt-tool-btn--secondary"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUpdatingReceipt}
+                  >
+                    <IoImagesOutline aria-hidden="true" />
+                    <span>{hasAnyReceipt ? 'Cambiar de galería' : 'Adjuntar de galería'}</span>
+                  </button>
+
+                  {hasAnyReceipt && (
+                    <button
+                      type="button"
+                      className="expense-detail__receipt-tool-btn expense-detail__receipt-tool-btn--danger"
+                      onClick={handleRemoveReceipt}
+                      disabled={isUpdatingReceipt}
+                    >
+                      <IoTrashOutline aria-hidden="true" />
+                      <span>Quitar comprobante</span>
+                    </button>
+                  )}
+                </div>
+
+                {isUpdatingReceipt && (
+                  <p className="expense-detail__receipt-feedback" role="status">
+                    Procesando comprobante…
+                  </p>
+                )}
+
+                {receiptActionFeedback && (
+                  <p className="expense-detail__receipt-feedback" role="status">
+                    {receiptActionFeedback}
+                  </p>
+                )}
+
+                {receiptActionError && (
+                  <p className="expense-detail__receipt-error" role="alert">
+                    {receiptActionError}
+                  </p>
                 )}
               </dd>
             </div>
@@ -201,7 +421,7 @@ export default function ExpenseDetailScreen() {
               className="expense-detail__edit"
               onClick={() => setIsEditOpen(true)}
             >
-              Editar
+              Editar gasto
             </button>
             <button
               type="button"
@@ -230,7 +450,14 @@ export default function ExpenseDetailScreen() {
         />
       )}
 
-      {receiptUrl &&
+      <CameraCaptureModal
+        open={isCustomCameraOpen}
+        onClose={() => setIsCustomCameraOpen(false)}
+        onCapture={handleReplaceReceiptFile}
+        onFallbackSystemCamera={() => fileInputRef.current?.click()}
+      />
+
+      {fullScreenImageUrl &&
         createPortal(
           <dialog
             ref={lightboxRef}
@@ -249,7 +476,7 @@ export default function ExpenseDetailScreen() {
               </button>
               {isReceiptViewerOpen && (
                 <img
-                  src={receiptUrl}
+                  src={fullScreenImageUrl}
                   alt={`Comprobante completo de ${title}`}
                   className="expense-detail__lightbox-image"
                 />
