@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
+import {
+  IoAlertCircleOutline,
+  IoCheckmarkCircleOutline,
+  IoFingerPrintOutline,
+  IoInformationCircleOutline,
+} from 'react-icons/io5';
 import InstallBanner from '../src/components/InstallBanner';
+import { useBiometricAuth } from '../src/context/BiometricAuthContext';
 import {
   SETTINGS_STORAGE_KEY,
   loadFromStorage,
   saveToStorage,
 } from '../src/utils/storage';
 import './SettingsScreen.css';
+
+const PIN_PATTERN = /^\d{4,6}$/;
 
 const DEFAULT_SETTINGS = {
   notifications: true,
@@ -33,10 +42,36 @@ function loadSettings() {
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState(loadSettings);
+  const [fallbackPinInput, setFallbackPinInput] = useState('');
+  const [pinError, setPinError] = useState(null);
+  const [statusMessage, setStatusMessage] = useState(null);
+
+  const {
+    isSupported,
+    supportReason,
+    isEnabled,
+    isAuthenticating,
+    error: biometricError,
+    hasFallbackPin,
+    enableBiometric,
+    disableBiometric,
+    clearError,
+  } = useBiometricAuth();
+
+  const isCheckingSupport = !isSupported && supportReason === null;
+  const isUnsupported = !isSupported && supportReason !== null;
+  const isSwitchDisabled =
+    isAuthenticating || isCheckingSupport || (isUnsupported && !isEnabled);
 
   useEffect(() => {
     saveToStorage(SETTINGS_STORAGE_KEY, settings);
   }, [settings]);
+
+  useEffect(() => {
+    return () => {
+      clearError();
+    };
+  }, [clearError]);
 
   const toggleSetting = (key) => {
     setSettings((prev) => ({
@@ -45,6 +80,46 @@ export default function SettingsScreen() {
     }));
   };
 
+  const handlePinChange = (event) => {
+    const digitsOnly = event.target.value.replace(/\D/g, '').slice(0, 6);
+    setFallbackPinInput(digitsOnly);
+    if (pinError) setPinError(null);
+    if (biometricError) clearError();
+    if (statusMessage) setStatusMessage(null);
+  };
+
+  const handleBiometricToggle = async () => {
+    setPinError(null);
+    setStatusMessage(null);
+    clearError();
+
+    if (isEnabled) {
+      const result = await disableBiometric({ requireAuth: isSupported });
+      if (result.ok) {
+        setStatusMessage('Bloqueo biométrico desactivado.');
+      }
+      return;
+    }
+
+    const trimmedPin = fallbackPinInput.trim();
+    if (trimmedPin.length > 0 && !PIN_PATTERN.test(trimmedPin)) {
+      setPinError('El PIN alternativo debe tener entre 4 y 6 dígitos numéricos.');
+      return;
+    }
+
+    const result = await enableBiometric(trimmedPin || null);
+    if (result.ok) {
+      setFallbackPinInput('');
+      setStatusMessage(
+        trimmedPin
+          ? 'Bloqueo biométrico activado con PIN alternativo.'
+          : 'Bloqueo biométrico activado correctamente.'
+      );
+    }
+  };
+
+  const feedbackError = pinError || biometricError;
+
   return (
     <div className="settings">
       <header className="settings__header">
@@ -52,6 +127,138 @@ export default function SettingsScreen() {
       </header>
 
       <main id="main-content" tabIndex={-1} className="settings__main">
+        <section className="settings__card" aria-label="Seguridad">
+          <div className="settings__card-header">
+            <IoFingerPrintOutline
+              className="settings__card-icon"
+              aria-hidden="true"
+            />
+            <h2 className="settings__card-title">Seguridad</h2>
+          </div>
+
+          <div className="settings__row">
+            <label
+              className={`settings__row-info${
+                isSwitchDisabled ? ' settings__row-info--disabled' : ''
+              }`}
+              htmlFor="setting-biometric"
+            >
+              <span className="settings__row-label">Bloqueo biométrico</span>
+              <span className="settings__row-description">
+                Pedir huella, rostro o desbloqueo del dispositivo al abrir o volver
+                a la aplicación.
+              </span>
+            </label>
+            <input
+              id="setting-biometric"
+              type="checkbox"
+              role="switch"
+              className="settings__switch"
+              checked={isEnabled}
+              disabled={isSwitchDisabled}
+              aria-describedby={
+                isUnsupported ? 'biometric-support-notice' : undefined
+              }
+              onChange={handleBiometricToggle}
+            />
+          </div>
+
+          {isCheckingSupport && (
+            <p className="settings__notice settings__notice--info" role="status">
+              <IoInformationCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>Comprobando disponibilidad del sensor biométrico…</span>
+            </p>
+          )}
+
+          {isUnsupported && (
+            <p
+              id="biometric-support-notice"
+              className="settings__notice settings__notice--warning"
+              role="status"
+            >
+              <IoInformationCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>{supportReason}</span>
+            </p>
+          )}
+
+          {isSupported && !isEnabled && (
+            <div className="settings__pin-field">
+              <label className="settings__pin-label" htmlFor="setting-fallback-pin">
+                PIN alternativo (opcional)
+              </label>
+              <input
+                id="setting-fallback-pin"
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="new-password"
+                maxLength={6}
+                className="settings__pin-input"
+                placeholder="4 a 6 dígitos"
+                value={fallbackPinInput}
+                disabled={isAuthenticating}
+                onChange={handlePinChange}
+              />
+              <span className="settings__pin-hint">
+                Si lo completás antes de activar el switch, podrás usarlo para
+                desbloquear la app si el sensor falla.
+              </span>
+            </div>
+          )}
+
+          {isAuthenticating && (
+            <p
+              className="settings__notice settings__notice--info"
+              role="status"
+              aria-live="polite"
+            >
+              <IoInformationCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>Verificando identidad biométrica…</span>
+            </p>
+          )}
+
+          {!isAuthenticating && !feedbackError && (statusMessage || isEnabled) && (
+            <p
+              className="settings__notice settings__notice--success"
+              role="status"
+              aria-live="polite"
+            >
+              <IoCheckmarkCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>
+                {statusMessage ||
+                  `Bloqueo activo${
+                    hasFallbackPin ? ' · PIN alternativo configurado' : ''
+                  }`}
+              </span>
+            </p>
+          )}
+
+          {feedbackError && (
+            <p
+              className="settings__notice settings__notice--error"
+              role="alert"
+            >
+              <IoAlertCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>{feedbackError}</span>
+            </p>
+          )}
+        </section>
+
         <section className="settings__card" aria-label="Preferencias">
           <h2 className="settings__card-title">Preferencias</h2>
 

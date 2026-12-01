@@ -1,0 +1,274 @@
+.biometric-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px
+    calc(env(safe-area-inset-bottom, 0px) + 24px);
+  overflow-y: auto;
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.biometric-lock__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 24px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08);
+  text-align: center;
+}
+
+.biometric-lock__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background-color: #eef2ff;
+  color: #4f46e5;
+}
+
+.biometric-lock__badge--pulse {
+  animation: biometric-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes biometric-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.28);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 12px rgba(79, 70, 229, 0);
+  }
+}
+
+.biometric-lock__badge-icon {
+  font-size: 34px;
+}
+
+.biometric-lock__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #111827;
+}
+
+.biometric-lock__description {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: #6b7280;
+}
+
+.biometric-lock__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+}
+
+.biometric-lock__notice-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.biometric-lock__notice--info {
+  justify-content: center;
+  text-align: center;
+  background-color: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+}
+
+.biometric-lock__notice--warning {
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.biometric-lock__notice--error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.biometric-lock__primary-btn,
+.biometric-lock__secondary-btn,
+.biometric-lock__danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+}
+
+.biometric-lock__primary-btn {
+  border: none;
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+
+.biometric-lock__primary-btn:active:not(:disabled) {
+  background-color: #3730a3;
+  transform: scale(0.98);
+}
+
+.biometric-lock__secondary-btn {
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #111827;
+}
+
+.biometric-lock__secondary-btn--accent {
+  border-color: #c7d2fe;
+  background-color: #eef2ff;
+  color: #3730a3;
+}
+
+.biometric-lock__danger-btn {
+  min-height: 44px;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.biometric-lock__primary-btn:disabled,
+.biometric-lock__secondary-btn:disabled,
+.biometric-lock__danger-btn:disabled,
+.biometric-lock__text-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.biometric-lock__btn-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.biometric-lock__pin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.biometric-lock__pin-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.biometric-lock__pin-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #111827;
+  font-size: 18px;
+  text-align: center;
+  letter-spacing: 0.25em;
+}
+
+.biometric-lock__pin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.biometric-lock__recovery {
+  width: 100%;
+  padding-top: 6px;
+}
+
+.biometric-lock__text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.biometric-lock__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background-color: #f9fafb;
+}
+
+.biometric-lock__confirm-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #4b5563;
+}
+
+.biometric-lock__confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (hover: hover) {
+  .biometric-lock__primary-btn:hover:not(:disabled) {
+    background-color: #4338ca;
+  }
+
+  .biometric-lock__secondary-btn:hover:not(:disabled) {
+    background-color: #f9fafb;
+  }
+
+  .biometric-lock__secondary-btn--accent:hover:not(:disabled) {
+    background-color: #e0e7ff;
+  }
+
+  .biometric-lock__danger-btn:hover:not(:disabled) {
+    background-color: #fee2e2;
+  }
+
+  .biometric-lock__text-btn:hover:not(:disabled) {
+    color: #111827;
+  }
+}

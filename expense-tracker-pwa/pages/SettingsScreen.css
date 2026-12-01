@@ -43,6 +43,18 @@
   border-radius: 12px;
 }
 
+.settings__card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings__card-icon {
+  font-size: 20px;
+  color: #4f46e5;
+  flex-shrink: 0;
+}
+
 .settings__card-title {
   margin: 0;
   font-size: 18px;
@@ -73,6 +85,11 @@
   gap: 2px;
   flex: 1;
   cursor: pointer;
+}
+
+.settings__row-info--disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .settings__row-label {
@@ -126,6 +143,96 @@
 
 .settings__switch:checked::before {
   transform: translateX(20px);
+}
+
+.settings__switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings__pin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.settings__pin-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.settings__pin-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #111827;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+
+.settings__pin-input::placeholder {
+  letter-spacing: normal;
+  color: #9ca3af;
+}
+
+.settings__pin-input:disabled {
+  background-color: #f9fafb;
+  opacity: 0.7;
+}
+
+.settings__pin-hint {
+  font-size: 12px;
+  line-height: 17px;
+  color: #6b7280;
+}
+
+.settings__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.settings__notice-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.settings__notice--info {
+  background-color: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+}
+
+.settings__notice--warning {
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.settings__notice--success {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.settings__notice--error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
 }
 
 .settings__card button {
