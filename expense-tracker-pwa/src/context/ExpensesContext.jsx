@@ -8,6 +8,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { CATEGORIES } from '../data/categories';
 import { db } from '../services/firebase';
@@ -58,6 +59,7 @@ export function ExpensesProvider({ children }) {
       amount,
       category: data?.category ?? data?.categoria ?? CATEGORIES[0],
       notes: String(data?.notes ?? '').trim(),
+      ...(data?.receiptUrl ? { receiptUrl: String(data.receiptUrl) } : {}),
       createdAt: serverTimestamp(),
     };
 
@@ -67,6 +69,28 @@ export function ExpensesProvider({ children }) {
     });
 
     return newExpense;
+  };
+
+  const updateExpense = (id, data) => {
+    const title = String(data?.title ?? data?.name ?? data?.nombre ?? '').trim();
+    const amount = Number(data?.amount);
+    if (!id || !title || Number.isNaN(amount) || amount <= 0) {
+      return null;
+    }
+
+    const updates = {
+      title,
+      amount,
+      category: data?.category ?? data?.categoria ?? CATEGORIES[0],
+      notes: String(data?.notes ?? '').trim(),
+      ...(data?.receiptUrl ? { receiptUrl: String(data.receiptUrl) } : {}),
+    };
+
+    updateDoc(doc(db, 'expenses', String(id)), updates).catch((error) => {
+      console.error('Error al actualizar el gasto en Firestore:', error);
+    });
+
+    return updates;
   };
 
   const removeExpense = (id) => {
@@ -81,6 +105,7 @@ export function ExpensesProvider({ children }) {
         expenses,
         isLoaded,
         addExpense,
+        updateExpense,
         removeExpense,
       }}
     >
