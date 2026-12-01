@@ -52,7 +52,7 @@ export function mapWebAuthnError(error) {
   }
 }
 
-export async function checkBiometricSupport() {
+export function getWebAuthnAvailability() {
   if (typeof window === 'undefined') {
     return {
       supported: false,
@@ -67,42 +67,80 @@ export async function checkBiometricSupport() {
     };
   }
 
-  if (
-    !window.PublicKeyCredential ||
-    !navigator.credentials ||
-    typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !==
-      'function'
-  ) {
+  if (!window.PublicKeyCredential || !navigator.credentials) {
     return {
       supported: false,
-      reason: 'Este navegador no soporta WebAuthn ni autenticadores de plataforma.',
+      reason: 'Este navegador no soporta autenticación biométrica (WebAuthn).',
     };
   }
 
-  try {
-    const available =
-      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  return { supported: true, reason: null };
+}
 
-    if (!available) {
+export async function checkBiometricSupport() {
+  const base = getWebAuthnAvailability();
+  if (!base.supported) {
+    return {
+      supported: false,
+      platformAuthenticatorAvailable: false,
+      reason: base.reason,
+      warning: null,
+    };
+  }
+
+  // En iOS Safari/WebKit, isUserVerifyingPlatformAuthenticatorAvailable() es solo
+  // orientativo y puede devolver false por falsos negativos aunque Face ID / Touch ID
+  // funcione al invocar navigator.credentials.create(). Por eso no bloqueamos el uso.
+  try {
+    let available = null;
+
+    if (typeof PublicKeyCredential.getClientCapabilities === 'function') {
+      const capabilities = await PublicKeyCredential.getClientCapabilities();
+      if (typeof capabilities?.userVerifyingPlatformAuthenticator === 'boolean') {
+        available = capabilities.userVerifyingPlatformAuthenticator;
+      }
+    }
+
+    if (
+      available === null &&
+      typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ===
+        'function'
+    ) {
+      available =
+        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    }
+
+    if (available === false) {
       return {
-        supported: false,
-        reason:
-          'No se detectó un sensor biométrico o bloqueo de dispositivo compatible.',
+        supported: true,
+        platformAuthenticatorAvailable: false,
+        reason: null,
+        warning:
+          'No se pudo confirmar el sensor automáticamente en este navegador, pero podés intentar activar la biometría igualmente.',
       };
     }
 
-    return { supported: true, reason: null };
+    return {
+      supported: true,
+      platformAuthenticatorAvailable: true,
+      reason: null,
+      warning: null,
+    };
   } catch (error) {
     console.error('Error al verificar soporte biométrico:', error);
     return {
-      supported: false,
-      reason: 'No se pudo comprobar la disponibilidad del sensor biométrico.',
+      supported: true,
+      platformAuthenticatorAvailable: false,
+      reason: null,
+      warning:
+        'No se pudo comprobar automáticamente el sensor, pero podés intentar activar la biometría igualmente.',
     };
   }
 }
 
 export async function registerBiometricCredential() {
-  const support = await checkBiometricSupport();
+  // Validación síncrona para no perder el gesto de usuario (requerido en iOS Safari).
+  const support = getWebAuthnAvailability();
   if (!support.supported) {
     return { ok: false, error: support.reason, code: 'NotSupportedError' };
   }
@@ -157,7 +195,8 @@ export async function registerBiometricCredential() {
 }
 
 export async function verifyBiometricCredential(credentialId) {
-  const support = await checkBiometricSupport();
+  // Validación síncrona para conservar el gesto de usuario en iOS Safari.
+  const support = getWebAuthnAvailability();
   if (!support.supported) {
     return { ok: false, error: support.reason, code: 'NotSupportedError' };
   }

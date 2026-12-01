@@ -47,8 +47,10 @@ export default function SettingsScreen() {
   const [statusMessage, setStatusMessage] = useState(null);
 
   const {
+    isCheckingSupport,
     isSupported,
     supportReason,
+    supportWarning,
     isEnabled,
     isAuthenticating,
     error: biometricError,
@@ -58,8 +60,7 @@ export default function SettingsScreen() {
     clearError,
   } = useBiometricAuth();
 
-  const isCheckingSupport = !isSupported && supportReason === null;
-  const isUnsupported = !isSupported && supportReason !== null;
+  const isUnsupported = !isCheckingSupport && !isSupported;
   const isSwitchDisabled =
     isAuthenticating || isCheckingSupport || (isUnsupported && !isEnabled);
 
@@ -173,7 +174,7 @@ export default function SettingsScreen() {
             </p>
           )}
 
-          {isUnsupported && (
+          {isUnsupported && supportReason && (
             <p
               id="biometric-support-notice"
               className="settings__notice settings__notice--warning"
@@ -184,6 +185,16 @@ export default function SettingsScreen() {
                 aria-hidden="true"
               />
               <span>{supportReason}</span>
+            </p>
+          )}
+
+          {isSupported && !isEnabled && supportWarning && (
+            <p className="settings__notice settings__notice--info" role="status">
+              <IoInformationCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>{supportWarning}</span>
             </p>
           )}
 

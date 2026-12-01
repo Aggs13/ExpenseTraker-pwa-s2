@@ -21,8 +21,10 @@ const BiometricAuthContext = createContext(null);
 
 export function BiometricAuthProvider({ children }) {
   const [config, setConfig] = useState(loadBiometricConfig);
+  const [isCheckingSupport, setIsCheckingSupport] = useState(true);
   const [isSupported, setIsSupported] = useState(false);
   const [supportReason, setSupportReason] = useState(null);
+  const [supportWarning, setSupportWarning] = useState(null);
   // Si la biometría está activa, la PWA arranca bloqueada hasta autenticar.
   const [isLocked, setIsLocked] = useState(() =>
     Boolean(config.enabled && config.credentialId)
@@ -48,6 +50,8 @@ export function BiometricAuthProvider({ children }) {
       if (!active) return;
       setIsSupported(result.supported);
       setSupportReason(result.reason);
+      setSupportWarning(result.warning ?? null);
+      setIsCheckingSupport(false);
     });
 
     return () => {
@@ -196,8 +200,10 @@ export function BiometricAuthProvider({ children }) {
   return (
     <BiometricAuthContext.Provider
       value={{
+        isCheckingSupport,
         isSupported,
         supportReason,
+        supportWarning,
         isEnabled,
         isLocked,
         isAuthenticating,

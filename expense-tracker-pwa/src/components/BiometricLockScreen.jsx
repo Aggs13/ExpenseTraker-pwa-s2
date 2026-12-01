@@ -11,6 +11,7 @@ import './BiometricLockScreen.css';
 
 export default function BiometricLockScreen() {
   const {
+    isCheckingSupport,
     isSupported,
     supportReason,
     isAuthenticating,
@@ -29,8 +30,7 @@ export default function BiometricLockScreen() {
   const unlockButtonRef = useRef(null);
   const pinInputRef = useRef(null);
 
-  const isCheckingSupport = !isSupported && supportReason === null;
-  const isUnsupported = !isSupported && supportReason !== null;
+  const isUnsupported = !isCheckingSupport && !isSupported;
   const shouldShowPinForm = hasFallbackPin && (showPinForm || isUnsupported);
 
   useEffect(() => {
