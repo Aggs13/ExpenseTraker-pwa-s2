@@ -16,3 +16,9 @@
   flex-shrink: 0;
   font-size: 16px;
 }
+
+.offline-banner--syncing {
+  background-color: #eef2ff;
+  color: #3730a3;
+  border-bottom-color: #c7d2fe;
+}

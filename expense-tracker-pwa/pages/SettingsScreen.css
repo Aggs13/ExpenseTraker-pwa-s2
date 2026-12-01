@@ -259,3 +259,45 @@
     background-color: #4338ca;
   }
 }
+
+.settings__push-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.settings__time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.settings__time-input {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #111827;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings__card button.settings__secondary-btn {
+  width: 100%;
+  background-color: #eef2ff;
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+}
+
+@media (hover: hover) {
+  .settings__card button.settings__secondary-btn:hover {
+    background-color: #e0e7ff;
+  }
+}

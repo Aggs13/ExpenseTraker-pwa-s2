@@ -4,12 +4,22 @@ import {
   IoCheckmarkCircleOutline,
   IoFingerPrintOutline,
   IoInformationCircleOutline,
+  IoNotificationsOutline,
 } from 'react-icons/io5';
 import InstallBanner from '../src/components/InstallBanner';
 import { useBiometricAuth } from '../src/context/BiometricAuthContext';
 import {
+  checkPushSupport,
+  disableDailyNotifications,
+  enableDailyNotifications,
+  triggerDailyReminderNotification,
+} from '../src/services/pushNotifications';
+import {
   SETTINGS_STORAGE_KEY,
+  SETTINGS_UPDATED_EVENT,
   loadFromStorage,
+  loadPushReminderState,
+  savePushReminderState,
   saveToStorage,
 } from '../src/utils/storage';
 import './SettingsScreen.css';
@@ -17,7 +27,7 @@ import './SettingsScreen.css';
 const PIN_PATTERN = /^\d{4,6}$/;
 
 const DEFAULT_SETTINGS = {
-  notifications: true,
+  notifications: false,
   darkMode: false,
 };
 
@@ -42,6 +52,11 @@ function loadSettings() {
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState(loadSettings);
+  const [reminderState, setReminderState] = useState(loadPushReminderState);
+  const [pushSupport, setPushSupport] = useState(checkPushSupport);
+  const [isUpdatingPush, setIsUpdatingPush] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState(null);
+  const [pushError, setPushError] = useState(null);
   const [fallbackPinInput, setFallbackPinInput] = useState('');
   const [pinError, setPinError] = useState(null);
   const [statusMessage, setStatusMessage] = useState(null);
@@ -66,6 +81,9 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     saveToStorage(SETTINGS_STORAGE_KEY, settings);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SETTINGS_UPDATED_EVENT));
+    }
   }, [settings]);
 
   useEffect(() => {
@@ -79,6 +97,70 @@ export default function SettingsScreen() {
       ...prev,
       [key]: !prev[key],
     }));
+  };
+
+  const handleNotificationsToggle = async () => {
+    if (isUpdatingPush) return;
+    setPushError(null);
+    setPushFeedback(null);
+
+    if (settings.notifications) {
+      setIsUpdatingPush(true);
+      await disableDailyNotifications();
+      setSettings((prev) => ({ ...prev, notifications: false }));
+      setPushSupport(checkPushSupport());
+      setReminderState(loadPushReminderState());
+      setPushFeedback('Recordatorios diarios desactivados.');
+      setIsUpdatingPush(false);
+      return;
+    }
+
+    setIsUpdatingPush(true);
+    const result = await enableDailyNotifications();
+    setPushSupport(checkPushSupport());
+    setReminderState(loadPushReminderState());
+    setIsUpdatingPush(false);
+
+    if (!result.ok) {
+      setSettings((prev) => ({ ...prev, notifications: false }));
+      setPushError(result.error || 'No se pudieron activar las notificaciones.');
+      return;
+    }
+
+    setSettings((prev) => ({ ...prev, notifications: true }));
+    setPushFeedback(
+      result.mode === 'push-api'
+        ? 'Suscripción Push API y recordatorio diario activados.'
+        : 'Notificaciones activadas mediante Service Worker.'
+    );
+  };
+
+  const handleReminderTimeChange = (event) => {
+    const nextTime = event.target.value || '20:00';
+    const nextState = savePushReminderState({
+      reminderTime: nextTime,
+      lastNotifiedDate: null,
+    });
+    setReminderState(nextState);
+    setPushFeedback(`Horario de recordatorio actualizado a las ${nextTime} hs.`);
+    setPushError(null);
+  };
+
+  const handleSendTestReminder = async () => {
+    setPushError(null);
+    setPushFeedback(null);
+    const result = await triggerDailyReminderNotification({
+      title: 'ExpenseTracker · Recordatorio de prueba',
+      body: '¡Las notificaciones del Service Worker funcionan correctamente! Toca para registrar un gasto.',
+      url: '/new',
+    });
+
+    if (!result.ok) {
+      setPushError(result.error);
+      return;
+    }
+
+    setPushFeedback('Notificación de prueba enviada. Revisá la bandeja de tu dispositivo.');
   };
 
   const handlePinChange = (event) => {
@@ -120,6 +202,10 @@ export default function SettingsScreen() {
   };
 
   const feedbackError = pinError || biometricError;
+  const notificationsActive =
+    settings.notifications &&
+    pushSupport.supported &&
+    pushSupport.permission === 'granted';
 
   return (
     <div className="settings">
@@ -270,14 +356,27 @@ export default function SettingsScreen() {
           )}
         </section>
 
-        <section className="settings__card" aria-label="Preferencias">
-          <h2 className="settings__card-title">Preferencias</h2>
+        <section className="settings__card" aria-label="Notificaciones y preferencias">
+          <div className="settings__card-header">
+            <IoNotificationsOutline
+              className="settings__card-icon"
+              aria-hidden="true"
+            />
+            <h2 className="settings__card-title">Preferencias y Recordatorios</h2>
+          </div>
 
           <div className="settings__row">
-            <label className="settings__row-info" htmlFor="setting-notifications">
-              <span className="settings__row-label">Notificaciones</span>
+            <label
+              className={`settings__row-info${
+                !pushSupport.supported && !settings.notifications
+                  ? ' settings__row-info--disabled'
+                  : ''
+              }`}
+              htmlFor="setting-notifications"
+            >
+              <span className="settings__row-label">Notificaciones Push diarias</span>
               <span className="settings__row-description">
-                Recibir recordatorios para registrar tus gastos diarios.
+                Recibir recordatorios vía Service Worker / Push API si aún no registraste gastos en el día.
               </span>
             </label>
             <input
@@ -285,10 +384,84 @@ export default function SettingsScreen() {
               type="checkbox"
               role="switch"
               className="settings__switch"
-              checked={settings.notifications}
-              onChange={() => toggleSetting('notifications')}
+              checked={notificationsActive}
+              disabled={
+                isUpdatingPush || (!pushSupport.supported && !settings.notifications)
+              }
+              onChange={handleNotificationsToggle}
             />
           </div>
+
+          {!pushSupport.supported && pushSupport.reason && (
+            <p className="settings__notice settings__notice--warning" role="status">
+              <IoInformationCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>{pushSupport.reason}</span>
+            </p>
+          )}
+
+          {notificationsActive && (
+            <div className="settings__push-controls">
+              <div className="settings__time-row">
+                <label className="settings__pin-label" htmlFor="setting-reminder-time">
+                  Horario del recordatorio
+                </label>
+                <input
+                  id="setting-reminder-time"
+                  type="time"
+                  className="settings__time-input"
+                  value={reminderState.reminderTime}
+                  onChange={handleReminderTimeChange}
+                />
+              </div>
+
+              {reminderState.subscriptionEndpoint && (
+                <p className="settings__pin-hint">
+                  Suscripción Push API activa ({reminderState.subscriptionEndpoint.slice(0, 48)}…)
+                </p>
+              )}
+
+              {pushSupport.platformNote && (
+                <p className="settings__notice settings__notice--info" role="status">
+                  <IoInformationCircleOutline
+                    className="settings__notice-icon"
+                    aria-hidden="true"
+                  />
+                  <span>{pushSupport.platformNote}</span>
+                </p>
+              )}
+
+              <button
+                type="button"
+                className="settings__secondary-btn"
+                onClick={handleSendTestReminder}
+              >
+                Probar notificación ahora
+              </button>
+            </div>
+          )}
+
+          {pushFeedback && (
+            <p className="settings__notice settings__notice--success" role="status">
+              <IoCheckmarkCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>{pushFeedback}</span>
+            </p>
+          )}
+
+          {pushError && (
+            <p className="settings__notice settings__notice--error" role="alert">
+              <IoAlertCircleOutline
+                className="settings__notice-icon"
+                aria-hidden="true"
+              />
+              <span>{pushError}</span>
+            </p>
+          )}
 
           <div className="settings__divider" aria-hidden="true" />
 

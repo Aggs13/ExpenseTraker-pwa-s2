@@ -1,6 +1,14 @@
 export const EXPENSES_STORAGE_KEY = '@expensetracker/expenses';
 export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
 export const BIOMETRIC_STORAGE_KEY = '@expensetracker/biometric';
+export const PUSH_REMINDER_STORAGE_KEY = '@expensetracker/push-reminder';
+export const SETTINGS_UPDATED_EVENT = 'expensetracker:settings-updated';
+
+const DEFAULT_PUSH_REMINDER_STATE = {
+  reminderTime: '20:00',
+  lastNotifiedDate: null,
+  subscriptionEndpoint: null,
+};
 
 const DEFAULT_BIOMETRIC_CONFIG = {
   enabled: false,
@@ -79,4 +87,38 @@ export function clearBiometricConfig() {
       error
     );
   }
+}
+
+export function loadPushReminderState() {
+  const stored = loadFromStorage(
+    PUSH_REMINDER_STORAGE_KEY,
+    DEFAULT_PUSH_REMINDER_STATE,
+    (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  );
+
+  const reminderTime =
+    typeof stored.reminderTime === 'string' && /^\d{2}:\d{2}$/.test(stored.reminderTime)
+      ? stored.reminderTime
+      : DEFAULT_PUSH_REMINDER_STATE.reminderTime;
+
+  return {
+    reminderTime,
+    lastNotifiedDate:
+      typeof stored.lastNotifiedDate === 'string' ? stored.lastNotifiedDate : null,
+    subscriptionEndpoint:
+      typeof stored.subscriptionEndpoint === 'string' ? stored.subscriptionEndpoint : null,
+  };
+}
+
+export function savePushReminderState(partial) {
+  const current = loadPushReminderState();
+  const next = {
+    ...current,
+    ...partial,
+  };
+  saveToStorage(PUSH_REMINDER_STORAGE_KEY, next);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SETTINGS_UPDATED_EVENT));
+  }
+  return next;
 }
