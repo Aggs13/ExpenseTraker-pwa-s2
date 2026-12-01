@@ -29,6 +29,7 @@ export default function NewExpenseScreen() {
       amount: numericAmount,
       category,
       notes: notes.trim(),
+      receiptUrl: null,
     });
 
     navigate('/expenses');

@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { IoClose, IoExpandOutline } from 'react-icons/io5';
 import { useExpenses } from '../src/context/ExpensesContext';
 import CategoryBadge from '../src/components/CategoryBadge';
 import NewExpenseModal from '../src/components/NewExpenseModal';
+import { getReceiptThumbnail } from '../src/services/cloudinary';
 import { formatCurrency, formatDate } from '../src/utils/format';
 import './ExpenseDetailScreen.css';
 
@@ -12,13 +15,38 @@ export default function ExpenseDetailScreen() {
   const location = useLocation();
   const { expenses, removeExpense } = useExpenses();
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isReceiptViewerOpen, setIsReceiptViewerOpen] = useState(false);
+  const [failedDetailUrl, setFailedDetailUrl] = useState(null);
+  const lightboxRef = useRef(null);
+
+  // La URL es la fuente de verdad: el gasto se busca en el Context a partir del id de la ruta.
+  const expense = expenses.find((item) => String(item.id) === String(id));
+  const receiptUrl = expense?.receiptUrl ?? null;
+
+  // Sincroniza el estado del <dialog> visor de comprobante en pantalla completa.
+  useEffect(() => {
+    const dialog = lightboxRef.current;
+    if (!dialog) return;
+
+    if (isReceiptViewerOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!isReceiptViewerOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [isReceiptViewerOpen, receiptUrl]);
+
+  useEffect(() => {
+    const dialog = lightboxRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => setIsReceiptViewerOpen(false);
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
+  }, [receiptUrl]);
 
   // Si se entró directo por URL no hay historial previo: vuelve al listado.
   const handleBack = () =>
     location.key === 'default' ? navigate('/expenses') : navigate(-1);
-
-  // La URL es la fuente de verdad: el gasto se busca en el Context a partir del id de la ruta.
-  const expense = expenses.find((item) => String(item.id) === String(id));
 
   const handleDelete = () => {
     if (!expense) return;
@@ -59,6 +87,23 @@ export default function ExpenseDetailScreen() {
 
   const title = expense.title ?? expense.name ?? expense.nombre;
   const createdAt = expense.createdAt ?? expense.date;
+  const detailReceiptUrl = getReceiptThumbnail(receiptUrl, 800);
+  const hasDetailImageError = Boolean(detailReceiptUrl) && failedDetailUrl === detailReceiptUrl;
+
+  const handleCloseLightbox = () => {
+    const dialog = lightboxRef.current;
+    if (dialog && dialog.open) {
+      dialog.close();
+    } else {
+      setIsReceiptViewerOpen(false);
+    }
+  };
+
+  const handleLightboxBackdropClick = (event) => {
+    if (event.target === lightboxRef.current) {
+      handleCloseLightbox();
+    }
+  };
 
   return (
     <div className="expense-detail">
@@ -107,6 +152,47 @@ export default function ExpenseDetailScreen() {
               <dt>Notas</dt>
               <dd>{expense.notes || 'Sin notas.'}</dd>
             </div>
+            <div className="expense-detail__field">
+              <dt>Comprobante</dt>
+              <dd>
+                {detailReceiptUrl ? (
+                  hasDetailImageError ? (
+                    <div className="expense-detail__receipt-fallback">
+                      <p>No se pudo cargar la imagen del comprobante. Verificá tu conexión.</p>
+                      <button
+                        type="button"
+                        className="expense-detail__receipt-retry"
+                        onClick={() => setFailedDetailUrl(null)}
+                      >
+                        Reintentar carga
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="expense-detail__receipt-button"
+                      onClick={() => setIsReceiptViewerOpen(true)}
+                      aria-label={`Ver comprobante completo de ${title}`}
+                    >
+                      <img
+                        src={detailReceiptUrl}
+                        alt={`Comprobante de ${title}`}
+                        className="expense-detail__receipt-image"
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setFailedDetailUrl(detailReceiptUrl)}
+                      />
+                      <span className="expense-detail__receipt-hint">
+                        <IoExpandOutline aria-hidden="true" />
+                        <span>Tocar para ver completo</span>
+                      </span>
+                    </button>
+                  )
+                ) : (
+                  'Sin comprobante.'
+                )}
+              </dd>
+            </div>
           </dl>
 
           <div className="expense-detail__actions">
@@ -143,6 +229,35 @@ export default function ExpenseDetailScreen() {
           expense={expense}
         />
       )}
+
+      {receiptUrl &&
+        createPortal(
+          <dialog
+            ref={lightboxRef}
+            className="expense-detail__lightbox"
+            aria-label={`Comprobante completo de ${title}`}
+            onClick={handleLightboxBackdropClick}
+          >
+            <div className="expense-detail__lightbox-content">
+              <button
+                type="button"
+                className="expense-detail__lightbox-close"
+                onClick={handleCloseLightbox}
+                aria-label="Cerrar vista completa del comprobante"
+              >
+                <IoClose aria-hidden="true" />
+              </button>
+              {isReceiptViewerOpen && (
+                <img
+                  src={receiptUrl}
+                  alt={`Comprobante completo de ${title}`}
+                  className="expense-detail__lightbox-image"
+                />
+              )}
+            </div>
+          </dialog>,
+          document.body
+        )}
     </div>
   );
 }

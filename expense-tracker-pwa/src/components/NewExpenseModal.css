@@ -341,3 +341,104 @@
 .expense-modal__receipt-link--danger:hover:not(:disabled) {
   background-color: #fef2f2;
 }
+
+.expense-modal__upload-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid #c7d2fe;
+  border-radius: 12px;
+  background-color: #eef2ff;
+  color: #3730a3;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.expense-modal__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c7d2fe;
+  border-top-color: #4f46e5;
+  border-radius: 50%;
+  animation: expense-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes expense-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.expense-modal__upload-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background-color: #fef2f2;
+  color: #991b1b;
+  font-size: 14px;
+}
+
+.expense-modal__upload-error-title {
+  margin: 0;
+  font-weight: 700;
+  color: #991b1b;
+}
+
+.expense-modal__upload-error-text {
+  margin: 0;
+  line-height: 20px;
+  color: #b91c1c;
+}
+
+.expense-modal__upload-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.expense-modal__upload-retry,
+.expense-modal__upload-fallback {
+  flex: 1 1 140px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease;
+}
+
+.expense-modal__upload-retry {
+  border: 1px solid #4f46e5;
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+
+.expense-modal__upload-retry:hover:not(:disabled) {
+  background-color: #4338ca;
+}
+
+.expense-modal__upload-fallback {
+  border: 1px solid #fca5a5;
+  background-color: #ffffff;
+  color: #991b1b;
+}
+
+.expense-modal__upload-fallback:hover:not(:disabled) {
+  background-color: #fee2e2;
+}
+
+.expense-modal__actions button:disabled,
+.expense-modal__upload-retry:disabled,
+.expense-modal__upload-fallback:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

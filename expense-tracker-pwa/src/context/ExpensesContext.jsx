@@ -15,6 +15,18 @@ import { db } from '../services/firebase';
 
 const ExpensesContext = createContext(null);
 
+function normalizeReceiptUrl(value) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const trimmed = value.trim();
+  // Nunca guardar data URLs (base64) ni blob URLs locales en Firestore.
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
 export function ExpensesProvider({ children }) {
   const [expenses, setExpenses] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -24,6 +36,7 @@ export function ExpensesProvider({ children }) {
 
     const unsubscribe = onSnapshot( // suscripción en tiempo real. Cada vez que cambia algo en Firestore, se ejecuta automáticamente esta función.
       q,
+      { includeMetadataChanges: true },
       // transforma lo que manda Firestore en el formato exacto que entienden las pantallas
       (snapshot) => {
         const items = snapshot.docs.map((snapshotDoc) => {
@@ -31,6 +44,8 @@ export function ExpensesProvider({ children }) {
           return {
             id: snapshotDoc.id,
             ...data,
+            receiptUrl: normalizeReceiptUrl(data.receiptUrl),
+            hasPendingWrites: snapshotDoc.metadata.hasPendingWrites,
             createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt ?? new Date().toISOString(),
           };
         });
@@ -59,7 +74,7 @@ export function ExpensesProvider({ children }) {
       amount,
       category: data?.category ?? data?.categoria ?? CATEGORIES[0],
       notes: String(data?.notes ?? '').trim(),
-      ...(data?.receiptUrl ? { receiptUrl: String(data.receiptUrl) } : {}),
+      receiptUrl: normalizeReceiptUrl(data?.receiptUrl),
       createdAt: serverTimestamp(),
     };
 
@@ -83,7 +98,7 @@ export function ExpensesProvider({ children }) {
       amount,
       category: data?.category ?? data?.categoria ?? CATEGORIES[0],
       notes: String(data?.notes ?? '').trim(),
-      ...(data?.receiptUrl ? { receiptUrl: String(data.receiptUrl) } : {}),
+      receiptUrl: normalizeReceiptUrl(data?.receiptUrl),
     };
 
     updateDoc(doc(db, 'expenses', String(id)), updates).catch((error) => {

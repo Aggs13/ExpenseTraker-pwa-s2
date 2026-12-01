@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
-import { uploadReceipt } from '../services/cloudinary';
+import { getReceiptThumbnail, uploadReceipt } from '../services/cloudinary';
 import './NewExpenseModal.css';
 
 const MAX_RECEIPT_WIDTH = 1200;
@@ -97,11 +97,14 @@ export default function NewExpenseModal({
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
+  const [savedReceiptUrl, setSavedReceiptUrl] = useState(
+    () => expense?.receiptUrl ?? expense?.receipt?.url ?? null,
+  );
   const [receiptError, setReceiptError] = useState('');
+  const [uploadError, setUploadError] = useState('');
   const [isProcessingReceipt, setIsProcessingReceipt] = useState(false);
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const existingReceiptUrl = expense?.receiptUrl ?? expense?.receipt?.url ?? '';
 
   // Mantiene una referencia estable al callback del padre.
   useEffect(() => {
@@ -129,12 +132,28 @@ export default function NewExpenseModal({
       setFeedback('');
       setError('');
       setReceiptError('');
+      setUploadError('');
       onCloseRef.current();
     };
 
     dialog.addEventListener('close', handleNotifyClose);
     return () => dialog.removeEventListener('close', handleNotifyClose);
   }, []);
+
+  // Evita cerrar el modal con Esc mientras se está subiendo un comprobante.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleDialogCancel = (event) => {
+      if (isSubmitting) {
+        event.preventDefault();
+      }
+    };
+
+    dialog.addEventListener('cancel', handleDialogCancel);
+    return () => dialog.removeEventListener('cancel', handleDialogCancel);
+  }, [isSubmitting]);
 
   useEffect(() => () => window.clearTimeout(feedbackTimerRef.current), []);
 
@@ -152,7 +171,9 @@ export default function NewExpenseModal({
       receiptPreviewUrlRef.current = '';
     }
     setReceipt(null);
+    setSavedReceiptUrl(null);
     setReceiptError('');
+    setUploadError('');
   };
 
   const handleReceiptSelection = async (event) => {
@@ -168,6 +189,7 @@ export default function NewExpenseModal({
 
     setIsProcessingReceipt(true);
     setReceiptError('');
+    setUploadError('');
 
     try {
       const optimized = await optimizeReceiptImage(file);
@@ -195,76 +217,116 @@ export default function NewExpenseModal({
     }
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
+  const validateForm = () => {
     const trimmedTitle = name.trim();
     const numericAmount = Number(String(amount).trim().replace(',', '.'));
 
     if (!trimmedTitle || !String(amount).trim() || Number.isNaN(numericAmount) || numericAmount <= 0) {
       setFeedback('');
       setError('Ingresa un nombre válido y un monto mayor a cero.');
+      return null;
+    }
+
+    return {
+      title: trimmedTitle,
+      amount: numericAmount,
+      category,
+      notes: notes.trim(),
+    };
+  };
+
+  const persistExpense = (basePayload, receiptUrl) => {
+    const payload = {
+      ...basePayload,
+      receiptUrl: receiptUrl || null,
+    };
+
+    if (isEditing) {
+      updateExpense(expense.id, payload);
+      const dialog = dialogRef.current;
+      if (dialog && dialog.open) dialog.close();
       return;
     }
 
+    addExpense(payload);
+
+    setFeedback(
+      payload.receiptUrl
+        ? `Gasto "${basePayload.title}" registrado con comprobante.`
+        : `Gasto "${basePayload.title}" registrado sin comprobante.`,
+    );
+
+    setName('');
+    setAmount('');
+    setCategory(CATEGORIES[0]);
+    setNotes('');
+    clearReceipt();
+
+    window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => setFeedback(''), 3000);
+  };
+
+  const submitExpense = async ({ skipReceiptUpload = false } = {}) => {
+    if (isSubmitting) return;
+
+    const basePayload = validateForm();
+    if (!basePayload) return;
+
     setError('');
     setReceiptError('');
+    setUploadError('');
+
+    const shouldUploadNewReceipt = Boolean(receipt?.blob) && !skipReceiptUpload;
+
+    if (!shouldUploadNewReceipt) {
+      const finalReceiptUrl = skipReceiptUpload ? null : savedReceiptUrl;
+      persistExpense(basePayload, finalReceiptUrl);
+      return;
+    }
+
     setIsSubmitting(true);
+    setIsUploadingReceipt(true);
 
     try {
-      let receiptUrl = existingReceiptUrl;
-      if (receipt?.blob) {
-        receiptUrl = await uploadReceipt(receipt.blob);
-      }
-
-      const payload = {
-        title: trimmedTitle,
-        amount: numericAmount,
-        category,
-        notes: notes.trim(),
-        ...(receiptUrl ? { receiptUrl } : {}),
-      };
-
-      if (isEditing) {
-        updateExpense(expense.id, payload);
-        const dialog = dialogRef.current;
-        if (dialog && dialog.open) dialog.close();
-        return;
-      }
-
-      addExpense(payload);
-
-      setFeedback(
-        receiptUrl
-          ? `Gasto "${trimmedTitle}" registrado con comprobante.`
-          : `Gasto "${trimmedTitle}" registrado.`,
-      );
-
-      setName('');
-      setAmount('');
-      setCategory(CATEGORIES[0]);
-      setNotes('');
-      clearReceipt();
-
-      window.clearTimeout(feedbackTimerRef.current);
-      feedbackTimerRef.current = window.setTimeout(() => setFeedback(''), 3000);
+      const uploadedReceiptUrl = await uploadReceipt(receipt.blob);
+      persistExpense(basePayload, uploadedReceiptUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el gasto.');
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo subir el comprobante a Cloudinary.';
+      setUploadError(message);
     } finally {
+      setIsUploadingReceipt(false);
       setIsSubmitting(false);
     }
   };
 
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    submitExpense();
+  };
+
+  const handleRetryUpload = () => {
+    submitExpense({ skipReceiptUpload: false });
+  };
+
+  const handleSaveWithoutReceipt = () => {
+    submitExpense({ skipReceiptUpload: true });
+  };
+
   const handleCancel = () => {
+    if (isSubmitting) return;
     const dialog = dialogRef.current;
     if (dialog && dialog.open) dialog.close();
   };
 
   const handleBackdropClick = (event) => {
+    if (isSubmitting) return;
     if (event.target === dialogRef.current) handleCancel();
   };
 
-  const previewUrl = receipt?.previewUrl || existingReceiptUrl;
+  const previewUrl = receipt?.previewUrl || getReceiptThumbnail(savedReceiptUrl, 800);
 
   return createPortal(
     <dialog
@@ -429,6 +491,40 @@ export default function NewExpenseModal({
           )}
         </div>
 
+        {isUploadingReceipt && (
+          <div className="expense-modal__upload-status" role="status" aria-live="polite">
+            <span className="expense-modal__spinner" aria-hidden="true" />
+            <span>Subiendo comprobante…</span>
+          </div>
+        )}
+
+        {uploadError && (
+          <div className="expense-modal__upload-error" role="alert">
+            <p className="expense-modal__upload-error-title">
+              No se pudo subir el comprobante
+            </p>
+            <p className="expense-modal__upload-error-text">{uploadError}</p>
+            <div className="expense-modal__upload-error-actions">
+              <button
+                type="button"
+                className="expense-modal__upload-retry"
+                onClick={handleRetryUpload}
+                disabled={isSubmitting || isProcessingReceipt}
+              >
+                Reintentar
+              </button>
+              <button
+                type="button"
+                className="expense-modal__upload-fallback"
+                onClick={handleSaveWithoutReceipt}
+                disabled={isSubmitting || isProcessingReceipt}
+              >
+                Guardar sin comprobante
+              </button>
+            </div>
+          </div>
+        )}
+
         {error && (
           <p className="expense-modal__error" role="alert">
             {error}
@@ -442,11 +538,26 @@ export default function NewExpenseModal({
         )}
 
         <div className="expense-modal__actions">
-          <button type="button" className="expense-modal__cancel" onClick={handleCancel}>
+          <button
+            type="button"
+            className="expense-modal__cancel"
+            onClick={handleCancel}
+            disabled={isSubmitting}
+          >
             Cancelar
           </button>
-          <button type="submit" className="expense-modal__submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Guardar'}
+          <button
+            type="submit"
+            className="expense-modal__submit"
+            disabled={isSubmitting || isProcessingReceipt}
+          >
+            {isUploadingReceipt
+              ? 'Subiendo comprobante…'
+              : isSubmitting
+                ? 'Guardando…'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Guardar'}
           </button>
         </div>
       </form>
