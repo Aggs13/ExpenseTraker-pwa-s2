@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 .env
+INFORME_BIOMETRIA.md
 .env.*
 !.env.example
 

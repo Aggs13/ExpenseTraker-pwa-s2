@@ -68,3 +68,34 @@ Para resolver esta diferencia sin dejar la aplicación colgada ni permitir enví
 ## Evidencia en video / GIF
 
 - **Flujo completo (foto → gasto guardado → comprobante visible en listado y detalle):** `[Ver demo](./docs/demo-comprobante.mp4)` *(agregar archivo grabado en `docs/`)*
+
+
+---
+
+# Sprint 4 (Sensores) — Biometría con WebAuthn (Persona 1: Lógica, estado y persistencia)
+
+## Arquitectura elegida
+
+La lógica de autenticación biométrica se estructuró en tres capas desacopladas de la interfaz:
+
+1. **Servicio WebAuthn (`src/services/biometricAuth.js`):**
+   - `checkBiometricSupport()`: verifica `window.isSecureContext`, la presencia de `window.PublicKeyCredential` y `navigator.credentials`, y consulta `PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()`.
+   - `registerBiometricCredential()`: registra una credencial local mediante `navigator.credentials.create()` con `authenticatorAttachment: 'platform'` y `userVerification: 'required'` (algoritmos `ES256` y `RS256`).
+   - `verifyBiometricCredential(credentialId)`: solicita verificación de identidad con `navigator.credentials.get()` usando el `credentialId` almacenado y `transports: ['internal']`.
+   - Helpers criptográficos y de codificación: `generateChallenge()` con `crypto.getRandomValues()`, y `bufferToBase64Url()` / `base64UrlToBuffer()` para serializar `ArrayBuffer` en `localStorage`.
+2. **Persistencia local (`src/utils/storage.js`):**
+   - Clave dedicada `@expensetracker/biometric` con `loadBiometricConfig()`, `saveBiometricConfig()` y `clearBiometricConfig()` protegidos con `try/catch` y validación de tipos para almacenar `{ enabled, credentialId, fallbackPin }`.
+3. **Contexto de estado (`src/context/BiometricAuthContext.jsx`):**
+   - Expone `BiometricAuthProvider` y `useBiometricAuth()` con el estado (`isSupported`, `supportReason`, `isEnabled`, `isLocked`, `isAuthenticating`, `error`, `hasFallbackPin`) y las acciones (`enableBiometric`, `disableBiometric`, `authenticate`, `unlockWithFallback`, `clearError`).
+   - **Bloqueo inicial y segundo plano:** si la biometría está activa con un `credentialId` válido, `isLocked` inicia en `true` al abrir la PWA y se re-bloquea al detectar cambios en `visibilitychange` (ignorando transiciones mientras `isAuthenticating` es `true` para no interferir con el diálogo nativo del sistema).
+
+## Requisitos de entorno (HTTPS)
+
+- WebAuthn exige un **contexto seguro** (`window.isSecureContext === true`): funciona únicamente bajo **HTTPS** en producción/preview o en `http://localhost` durante desarrollo local.
+- Requiere un **autenticador de plataforma** con verificación de usuario configurada en el sistema operativo (huella, Face ID, PIN del dispositivo o Windows Hello).
+
+## Comportamiento ante fallos o falta de sensor
+
+- **Sin sensor o contexto inseguro:** `checkBiometricSupport()` retorna `{ supported: false, reason }` con un mensaje descriptivo sin lanzar excepciones, permitiendo a la UI deshabilitar la opción o ofrecer el fallback.
+- **Cancelación o timeout del usuario (`NotAllowedError`, `AbortError`):** `mapWebAuthnError()` traduce los códigos estándar de WebAuthn a mensajes claros en español y retorna `{ ok: false, error, code }` manteniendo el estado consistente (`isLocked` sigue en `true` si estaba bloqueada, o no activa la biometría si falló durante el alta).
+- **JSON corrupto en `localStorage`:** `loadBiometricConfig()` descarta datos inválidos y arranca desactivada (`enabled: false`) para no dejar bloqueada la aplicación.
