@@ -7,6 +7,7 @@ import {
 } from 'react-icons/io5';
 import InstallBanner from '../src/components/InstallBanner';
 import { useBiometricAuth } from '../src/context/BiometricAuthContext';
+import { useTheme } from '../src/context/ThemeContext';
 import {
   SETTINGS_STORAGE_KEY,
   loadFromStorage,
@@ -18,7 +19,6 @@ const PIN_PATTERN = /^\d{4,6}$/;
 
 const DEFAULT_SETTINGS = {
   notifications: true,
-  darkMode: false,
 };
 
 function loadSettings() {
@@ -33,15 +33,12 @@ function loadSettings() {
       typeof stored.notifications === 'boolean'
         ? stored.notifications
         : DEFAULT_SETTINGS.notifications,
-    darkMode:
-      typeof stored.darkMode === 'boolean'
-        ? stored.darkMode
-        : DEFAULT_SETTINGS.darkMode,
   };
 }
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState(loadSettings);
+  const { isDarkMode, toggleDarkMode } = useTheme();
   const [fallbackPinInput, setFallbackPinInput] = useState('');
   const [pinError, setPinError] = useState(null);
   const [statusMessage, setStatusMessage] = useState(null);
@@ -65,8 +62,11 @@ export default function SettingsScreen() {
     isAuthenticating || isCheckingSupport || (isUnsupported && !isEnabled);
 
   useEffect(() => {
-    saveToStorage(SETTINGS_STORAGE_KEY, settings);
-  }, [settings]);
+    saveToStorage(SETTINGS_STORAGE_KEY, {
+      ...settings,
+      darkMode: isDarkMode,
+    });
+  }, [settings, isDarkMode]);
 
   useEffect(() => {
     return () => {
@@ -304,8 +304,8 @@ export default function SettingsScreen() {
               type="checkbox"
               role="switch"
               className="settings__switch"
-              checked={settings.darkMode}
-              onChange={() => toggleSetting('darkMode')}
+              checked={isDarkMode}
+              onChange={toggleDarkMode}
             />
           </div>
         </section>

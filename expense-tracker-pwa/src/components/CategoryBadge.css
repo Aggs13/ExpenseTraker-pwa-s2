@@ -8,8 +8,8 @@
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: var(--cat-other-bg);
+  color: var(--cat-other-text);
 }
 
 .category-badge__icon {
@@ -19,31 +19,31 @@
 }
 
 .category-badge--food {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--cat-food-bg);
+  color: var(--cat-food-text);
 }
 
 .category-badge--transport {
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: var(--cat-transport-bg);
+  color: var(--cat-transport-text);
 }
 
 .category-badge--services {
-  background-color: #ede9fe;
-  color: #5b21b6;
+  background-color: var(--cat-services-bg);
+  color: var(--cat-services-text);
 }
 
 .category-badge--leisure {
-  background-color: #fce7f3;
-  color: #9d174d;
+  background-color: var(--cat-leisure-bg);
+  color: var(--cat-leisure-text);
 }
 
 .category-badge--health {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: var(--cat-health-bg);
+  color: var(--cat-health-text);
 }
 
 .category-badge--other {
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: var(--cat-other-bg);
+  color: var(--cat-other-text);
 }

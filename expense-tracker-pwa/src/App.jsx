@@ -4,6 +4,7 @@ import {
   BiometricAuthProvider,
   useBiometricAuth,
 } from './context/BiometricAuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 function AppContent() {
   const { isLocked } = useBiometricAuth();
@@ -20,9 +21,11 @@ function AppContent() {
 
 function App() {
   return (
-    <BiometricAuthProvider>
-      <AppContent />
-    </BiometricAuthProvider>
+    <ThemeProvider>
+      <BiometricAuthProvider>
+        <AppContent />
+      </BiometricAuthProvider>
+    </ThemeProvider>
   );
 }
 
