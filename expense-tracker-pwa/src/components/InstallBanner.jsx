@@ -3,7 +3,13 @@ import { usePWAInstall } from '../../hooks/usePWAInstall';
 export default function InstallBanner() {
   const { canInstall, promptInstall, isIOS, isInstalled } = usePWAInstall();
 
-  if (isInstalled) return null;
+  if (isInstalled) {
+    return (
+      <p className="settings__card-text">
+        La aplicación ya está instalada en este dispositivo.
+      </p>
+    );
+  }
 
   if (canInstall) {
     return (
@@ -15,12 +21,17 @@ export default function InstallBanner() {
 
   if (isIOS) {
     return (
-      <p>
+      <p className="settings__card-text">
         Para instalar: tocá <strong>Compartir</strong> y luego{' '}
         <strong>Agregar a pantalla de inicio</strong>.
       </p>
     );
   }
 
-  return null;
+  return (
+    <p className="settings__card-text">
+      Podés instalarla desde el menú del navegador (<strong>Instalar aplicación</strong> o{' '}
+      <strong>Agregar a pantalla de inicio</strong>).
+    </p>
+  );
 }

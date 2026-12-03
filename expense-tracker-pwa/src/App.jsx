@@ -1,3 +1,4 @@
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import AppRouter from '../router/AppRouter';
 import BiometricLockScreen from './components/BiometricLockScreen';
 import {
@@ -9,6 +10,7 @@ import { useDailyExpenseReminder } from './hooks/useDailyExpenseReminder';
 function AppContent() {
   const { isLocked } = useBiometricAuth();
   useDailyExpenseReminder();
+  usePWAInstall();
 
   return (
     <>
