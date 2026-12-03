@@ -9,12 +9,12 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: #111827;
+  color: var(--color-text);
   overflow: visible;
 }
 
 .expense-modal::backdrop {
-  background-color: rgba(17, 24, 39, 0.55);
+  background-color: var(--color-backdrop);
   animation: expense-backdrop-in 0.25s ease-out;
 }
 
@@ -29,9 +29,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border-radius: 16px 16px 0 0;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--color-shadow-modal);
   animation: expense-sheet-in 0.3s ease-out;
 }
 
@@ -41,14 +41,14 @@
   margin: 0 auto;
   flex-shrink: 0;
   border-radius: 2px;
-  background-color: #e5e7eb;
+  background-color: var(--color-border-strong);
 }
 
 .expense-modal__title {
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  color: #111827;
+  color: var(--color-text);
   text-align: center;
 }
 
@@ -62,26 +62,26 @@
 .expense-modal__label {
   font-size: 16px;
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text);
 }
 
 .expense-modal__field input {
   box-sizing: border-box;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   font-size: 16px; /* Evita el zoom automático en iOS al enfocar. */
-  color: #111827;
+  color: var(--color-text);
 }
 
 .expense-modal__field input::placeholder {
-  color: #6b7280;
+  color: var(--color-text-muted);
 }
 
 .expense-modal__field input:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }
 
@@ -94,10 +94,10 @@
 .expense-modal__chip {
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 22px;
-  background-color: #ffffff;
-  color: #111827;
+  background-color: var(--color-surface);
+  color: var(--color-text);
   font-size: 14px;
   cursor: pointer;
   touch-action: manipulation;
@@ -105,24 +105,24 @@
 }
 
 .expense-modal__chip[aria-pressed='true'] {
-  background-color: #4f46e5;
-  border-color: #4f46e5;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
   color: #ffffff;
   font-weight: 600;
 }
 
 .expense-modal__chip:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 .expense-modal__feedback {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #a7f3d0;
+  border: 1px solid var(--color-success-border);
   border-radius: 12px;
-  background-color: #ecfdf5;
-  color: #047857;
+  background-color: var(--color-success-bg);
+  color: var(--color-success-text);
   font-size: 14px;
   text-align: center;
 }
@@ -130,10 +130,10 @@
 .expense-modal__error {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-error-border);
   border-radius: 12px;
-  background-color: #fef2f2;
-  color: #b91c1c;
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
   font-size: 14px;
   text-align: center;
 }
@@ -156,28 +156,28 @@
 }
 
 .expense-modal__actions button:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 .expense-modal__submit {
   border: none;
-  background-color: #4f46e5;
+  background-color: var(--color-primary);
   color: #ffffff;
 }
 
 .expense-modal__submit:hover {
-  background-color: #4338ca;
+  background-color: var(--color-primary-hover);
 }
 
 .expense-modal__cancel {
-  border: 1px solid #e5e7eb;
-  background-color: #ffffff;
-  color: #6b7280;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
 }
 
 .expense-modal__cancel:hover {
-  background-color: #f9fafb;
+  background-color: var(--color-surface-subtle);
 }
 
 @keyframes expense-sheet-in {
@@ -204,13 +204,14 @@
     animation: none;
   }
 }
+
 .expense-modal__submit:active {
-  background-color: #3730a3;
+  background-color: var(--color-primary-active);
   transform: scale(0.98);
 }
 
 .expense-modal__cancel:active {
-  background-color: #eef2ff;
+  background-color: var(--color-primary-soft);
   transform: scale(0.98);
 }
 
@@ -232,10 +233,10 @@
   box-sizing: border-box;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #4f46e5;
+  border: 1px solid var(--color-primary);
   border-radius: 12px;
-  background-color: #eef2ff;
-  color: #3730a3;
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-on-soft);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -243,22 +244,22 @@
 }
 
 .expense-modal__receipt-button--secondary {
-  border-color: #e5e7eb;
-  background-color: #ffffff;
-  color: #374151;
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
 }
 
 .expense-modal__receipt-button:hover:not(:disabled) {
-  background-color: #e0e7ff;
+  background-color: var(--color-primary-soft-hover);
 }
 
 .expense-modal__receipt-button--secondary:hover:not(:disabled) {
-  background-color: #f9fafb;
+  background-color: var(--color-surface-subtle);
 }
 
 .expense-modal__receipt-button:focus-visible,
 .expense-modal__receipt-link:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -271,16 +272,16 @@
 .expense-modal__receipt-status {
   margin: 0;
   font-size: 14px;
-  color: #4f46e5;
+  color: var(--color-accent-text);
 }
 
 .expense-modal__receipt-error {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-error-border);
   border-radius: 12px;
-  background-color: #fef2f2;
-  color: #b91c1c;
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
   font-size: 14px;
 }
 
@@ -289,9 +290,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background-color: #f9fafb;
+  background-color: var(--color-surface-subtle);
 }
 
 .expense-modal__receipt-image {
@@ -300,14 +301,14 @@
   max-height: 260px;
   object-fit: contain;
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
 }
 
 .expense-modal__receipt-meta {
   margin: 0;
   font-size: 13px;
   line-height: 18px;
-  color: #6b7280;
+  color: var(--color-text-muted);
   text-align: center;
 }
 
@@ -323,7 +324,7 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: #4f46e5;
+  color: var(--color-accent-text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -331,15 +332,15 @@
 }
 
 .expense-modal__receipt-link:hover:not(:disabled) {
-  background-color: #eef2ff;
+  background-color: var(--color-primary-soft);
 }
 
 .expense-modal__receipt-link--danger {
-  color: #dc2626;
+  color: var(--color-error-text);
 }
 
 .expense-modal__receipt-link--danger:hover:not(:disabled) {
-  background-color: #fef2f2;
+  background-color: var(--color-error-bg);
 }
 
 .expense-modal__upload-status {
@@ -348,10 +349,10 @@
   justify-content: center;
   gap: 10px;
   padding: 12px 16px;
-  border: 1px solid #c7d2fe;
+  border: 1px solid var(--color-info-border);
   border-radius: 12px;
-  background-color: #eef2ff;
-  color: #3730a3;
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
   font-size: 14px;
   font-weight: 600;
 }
@@ -359,8 +360,8 @@
 .expense-modal__spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid #c7d2fe;
-  border-top-color: #4f46e5;
+  border: 2px solid var(--color-primary-border);
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: expense-spin 0.8s linear infinite;
   flex-shrink: 0;
@@ -377,23 +378,23 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-error-border);
   border-radius: 12px;
-  background-color: #fef2f2;
-  color: #991b1b;
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text-strong);
   font-size: 14px;
 }
 
 .expense-modal__upload-error-title {
   margin: 0;
   font-weight: 700;
-  color: #991b1b;
+  color: var(--color-error-text-strong);
 }
 
 .expense-modal__upload-error-text {
   margin: 0;
   line-height: 20px;
-  color: #b91c1c;
+  color: var(--color-error-text);
 }
 
 .expense-modal__upload-error-actions {
@@ -417,23 +418,23 @@
 }
 
 .expense-modal__upload-retry {
-  border: 1px solid #4f46e5;
-  background-color: #4f46e5;
+  border: 1px solid var(--color-primary);
+  background-color: var(--color-primary);
   color: #ffffff;
 }
 
 .expense-modal__upload-retry:hover:not(:disabled) {
-  background-color: #4338ca;
+  background-color: var(--color-primary-hover);
 }
 
 .expense-modal__upload-fallback {
-  border: 1px solid #fca5a5;
-  background-color: #ffffff;
-  color: #991b1b;
+  border: 1px solid var(--color-error-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-error-text-strong);
 }
 
 .expense-modal__upload-fallback:hover:not(:disabled) {
-  background-color: #fee2e2;
+  background-color: var(--color-error-bg-hover);
 }
 
 .expense-modal__actions button:disabled,

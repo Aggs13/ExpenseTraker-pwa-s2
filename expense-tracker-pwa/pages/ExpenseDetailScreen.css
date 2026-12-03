@@ -9,8 +9,8 @@ body {
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: #f3f4f6;
-  color: #111827;
+  background-color: var(--color-bg);
+  color: var(--color-text);
 }
 
 .expense-detail__header {
@@ -23,7 +23,7 @@ body {
   margin: 0;
   font-size: 32px;
   font-weight: 700;
-  color: #111827;
+  color: var(--color-text);
 }
 
 .expense-detail__main {
@@ -41,8 +41,8 @@ body {
   align-items: center;
   gap: 8px;
   padding: 24px;
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   text-align: center;
 }
@@ -51,14 +51,14 @@ body {
   margin: 0;
   font-size: 32px;
   font-weight: 700;
-  color: #4f46e5;
+  color: var(--color-accent-text);
 }
 
 .expense-detail__name {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text);
 }
 
 .expense-detail__fields {
@@ -68,7 +68,7 @@ body {
   width: 100%;
   margin: 16px 0 8px;
   padding: 16px 0 0;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--color-border);
   text-align: left;
 }
 
@@ -83,14 +83,14 @@ body {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #6b7280;
+  color: var(--color-text-muted);
 }
 
 .expense-detail__field dd {
   margin: 0;
   font-size: 16px;
   line-height: 22px;
-  color: #111827;
+  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
@@ -98,7 +98,7 @@ body {
   margin: 0;
   font-size: 16px;
   line-height: 22px;
-  color: #6b7280;
+  color: var(--color-text-muted);
 }
 
 .expense-detail__actions {
@@ -112,10 +112,10 @@ body {
 .expense-detail__edit {
   width: 100%;
   padding: 12px 24px;
-  border: 1px solid #4f46e5;
+  border: 1px solid var(--color-primary);
   border-radius: 12px;
-  background-color: #eef2ff;
-  color: #4f46e5;
+  background-color: var(--color-primary-soft);
+  color: var(--color-accent-text);
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -124,16 +124,16 @@ body {
 }
 
 .expense-detail__edit:hover {
-  background-color: #e0e7ff;
+  background-color: var(--color-primary-soft-hover);
 }
 
 .expense-detail__edit:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 .expense-detail__edit:active {
-  background-color: #c7d2fe;
+  background-color: var(--color-primary-soft-active);
   transform: scale(0.98);
 }
 
@@ -142,7 +142,7 @@ body {
   padding: 12px 24px;
   border: none;
   border-radius: 12px;
-  background-color: #dc2626;
+  background-color: var(--color-danger);
   color: #ffffff;
   font-family: inherit;
   font-size: 16px;
@@ -152,16 +152,16 @@ body {
 }
 
 .expense-detail__delete:hover {
-  background-color: #b91c1c;
+  background-color: var(--color-danger-hover);
 }
 
 .expense-detail__delete:focus-visible {
-  outline: 2px solid #dc2626;
+  outline: 2px solid var(--color-danger);
   outline-offset: 2px;
 }
 
 .expense-detail__delete:active {
-  background-color: #991b1b;
+  background-color: var(--color-danger-active);
   transform: scale(0.98);
 }
 
@@ -171,7 +171,7 @@ body {
   padding: 12px 24px;
   border: none;
   border-radius: 12px;
-  background-color: #4f46e5;
+  background-color: var(--color-primary);
   color: #ffffff;
   font-family: inherit;
   font-size: 16px;
@@ -181,16 +181,17 @@ body {
 }
 
 .expense-detail__back:hover {
-  background-color: #4338ca;
+  background-color: var(--color-primary-hover);
 }
 
 .expense-detail__back:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
 /* en ExpenseDetailScreen.css */
 .expense-detail__back:active {
-  background-color: #3730a3;
+  background-color: var(--color-primary-active);
   transform: scale(0.98);
 }
 
@@ -205,15 +206,15 @@ body {
 }
 
 .expense-detail__sync-status--pending {
-  color: #b45309;
-  background-color: #fef3c7;
-  border: 1px solid #fde68a;
+  color: var(--color-warning-text-strong);
+  background-color: var(--color-warning-bg-strong);
+  border: 1px solid var(--color-warning-border);
 }
 
 .expense-detail__sync-status--synced {
-  color: #15803d;
-  background-color: #dcfce7;
-  border: 1px solid #bbf7d0;
+  color: var(--color-success-text-strong);
+  background-color: var(--color-success-bg-strong);
+  border: 1px solid var(--color-success-border-strong);
 }
 
 .expense-detail__receipt-button {
@@ -224,20 +225,20 @@ body {
   width: 100%;
   margin-top: 6px;
   padding: 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background-color: #f9fafb;
+  background-color: var(--color-surface-subtle);
   cursor: pointer;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .expense-detail__receipt-button:hover {
-  border-color: #c7d2fe;
-  background-color: #eef2ff;
+  border-color: var(--color-primary-border);
+  background-color: var(--color-primary-soft);
 }
 
 .expense-detail__receipt-button:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -247,7 +248,7 @@ body {
   max-height: 320px;
   object-fit: contain;
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
 }
 
 .expense-detail__receipt-hint {
@@ -256,7 +257,7 @@ body {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #4f46e5;
+  color: var(--color-accent-text);
 }
 
 .expense-detail__receipt-fallback {
@@ -266,11 +267,11 @@ body {
   gap: 8px;
   margin-top: 6px;
   padding: 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
-  background-color: #f9fafb;
+  background-color: var(--color-surface-subtle);
   font-size: 14px;
-  color: #6b7280;
+  color: var(--color-text-muted);
 }
 
 .expense-detail__receipt-fallback p {
@@ -283,11 +284,11 @@ body {
   gap: 6px;
   min-height: 38px;
   padding: 6px 12px;
-  border: 1px solid #4f46e5;
+  border: 1px solid var(--color-primary);
   border-radius: 8px;
-  background-color: #eef2ff;
-  color: #4f46e5;
-  font-size: 13px;
+  background-color: var(--color-primary-soft);
+  color: var(--color-accent-text);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }

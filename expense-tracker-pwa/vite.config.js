@@ -12,6 +12,9 @@ export default defineConfig({
       manifest: false,
       workbox: {
         importScripts: ['/push-sw.js'],
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
       },
       devOptions: {
         enabled: true,

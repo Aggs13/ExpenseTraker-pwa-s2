@@ -18,6 +18,21 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <title>ExpenseTracker — Control de gastos personales</title>
+    <script>
+      try {
+        var raw = window.localStorage.getItem('@expensetracker/settings');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.darkMode === true) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            var cs = document.querySelector('meta[name="color-scheme"]');
+            if (cs) cs.setAttribute('content', 'dark');
+            var tc = document.querySelector('meta[name="theme-color"]');
+            if (tc) tc.setAttribute('content', '#0f172a');
+          }
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

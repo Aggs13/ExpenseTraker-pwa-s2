@@ -8,6 +8,7 @@ import {
 } from 'react-icons/io5';
 import InstallBanner from '../src/components/InstallBanner';
 import { useBiometricAuth } from '../src/context/BiometricAuthContext';
+import { useTheme } from '../src/context/ThemeContext';
 import {
   checkPushSupport,
   disableDailyNotifications,
@@ -43,10 +44,6 @@ function loadSettings() {
       typeof stored.notifications === 'boolean'
         ? stored.notifications
         : DEFAULT_SETTINGS.notifications,
-    darkMode:
-      typeof stored.darkMode === 'boolean'
-        ? stored.darkMode
-        : DEFAULT_SETTINGS.darkMode,
   };
 }
 
@@ -57,6 +54,7 @@ export default function SettingsScreen() {
   const [isUpdatingPush, setIsUpdatingPush] = useState(false);
   const [pushFeedback, setPushFeedback] = useState(null);
   const [pushError, setPushError] = useState(null);
+  const { isDarkMode, toggleDarkMode } = useTheme();
   const [fallbackPinInput, setFallbackPinInput] = useState('');
   const [pinError, setPinError] = useState(null);
   const [statusMessage, setStatusMessage] = useState(null);
@@ -80,11 +78,14 @@ export default function SettingsScreen() {
     isAuthenticating || isCheckingSupport || (isUnsupported && !isEnabled);
 
   useEffect(() => {
-    saveToStorage(SETTINGS_STORAGE_KEY, settings);
+    saveToStorage(SETTINGS_STORAGE_KEY, {
+      ...settings,
+      darkMode: isDarkMode,
+    });
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(SETTINGS_UPDATED_EVENT));
     }
-  }, [settings]);
+  }, [settings, isDarkMode]);
 
   useEffect(() => {
     return () => {
@@ -477,8 +478,8 @@ export default function SettingsScreen() {
               type="checkbox"
               role="switch"
               className="settings__switch"
-              checked={settings.darkMode}
-              onChange={() => toggleSetting('darkMode')}
+              checked={isDarkMode}
+              onChange={toggleDarkMode}
             />
           </div>
         </section>

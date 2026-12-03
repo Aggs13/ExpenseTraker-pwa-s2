@@ -7,8 +7,8 @@
   inset-inline: 0;
   bottom: 0;
   z-index: 50;
-  background-color: #ffffff;
-  border-top: 1px solid #e5e7eb;
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
   /* respeta el área segura inferior */
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -35,7 +35,7 @@
   justify-content: center;
   gap: 4px;
   min-height: 44px;
-  color: #6b7280;
+  color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
@@ -51,7 +51,7 @@
 
 /* pestaña activa */
 .bottom-nav__link--active {
-  color: #4f46e5;
+  color: var(--color-accent-text);
 }
 
 .bottom-nav__link--active .bottom-nav__icon {
@@ -60,18 +60,18 @@
 
 /* feedback táctil (no depende de :hover) */
 .bottom-nav__link:active {
-  background-color: #eef2ff;
+  background-color: var(--color-primary-soft);
   transform: scale(0.96);
 }
 
 @media (hover: hover) {
   .bottom-nav__link:hover {
-    color: #4f46e5;
+    color: var(--color-accent-text);
   }
 }
 
 .bottom-nav__link:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary);
   outline-offset: -4px;
   border-radius: 12px;
 }
