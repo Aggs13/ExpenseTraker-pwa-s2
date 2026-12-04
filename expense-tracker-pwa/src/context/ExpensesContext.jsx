@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -20,7 +21,7 @@ import {
 } from 'firebase/firestore';
 import { CATEGORIES } from '../data/categories';
 import { uploadReceipt } from '../services/cloudinary';
-import { db } from '../services/firebase';
+import { auth, db } from '../services/firebase';
 import {
   enqueuePendingReceipt,
   getAllPendingReceipts,
@@ -43,7 +44,16 @@ function normalizeReceiptUrl(value) {
   return trimmed;
 }
 
+function getExpensesCollection(uid) {
+  return collection(db, 'users', uid, 'expenses');
+}
+
+function getExpenseDoc(uid, expenseId) {
+  return doc(db, 'users', uid, 'expenses', String(expenseId));
+}
+
 export function ExpensesProvider({ children }) {
+  const [user, setUser] = useState(null);
   const [rawExpenses, setRawExpenses] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [pendingReceipts, setPendingReceipts] = useState([]);
@@ -51,7 +61,27 @@ export function ExpensesProvider({ children }) {
   const inFlightUploadsRef = useRef(new Set());
 
   useEffect(() => {
-    const q = query(collection(db, 'expenses'), orderBy('createdAt', 'desc'));
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        return;
+      }
+
+      signInAnonymously(auth).catch((error) => {
+        console.error('Error al iniciar sesión anónima en Firebase:', error);
+        setIsLoaded(true);
+      });
+    });
+
+    return () => unsubscribeAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!user?.uid) {
+      return undefined;
+    }
+
+    const q = query(getExpensesCollection(user.uid), orderBy('createdAt', 'desc'));
 
     const unsubscribe = onSnapshot(
       q,
@@ -80,7 +110,7 @@ export function ExpensesProvider({ children }) {
     );
 
     return () => unsubscribe();
-  }, []);
+  }, [user?.uid]);
 
   useEffect(() => {
     const unsubscribeQueue = subscribeReceiptQueue((items) => {
@@ -91,6 +121,10 @@ export function ExpensesProvider({ children }) {
   }, []);
 
   const flushPendingReceipts = useCallback(async () => {
+    if (!user?.uid) {
+      return;
+    }
+
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return;
     }
@@ -115,7 +149,7 @@ export function ExpensesProvider({ children }) {
 
       try {
         const secureUrl = await uploadReceipt(item.blob);
-        await updateDoc(doc(db, 'expenses', expenseId), {
+        await updateDoc(getExpenseDoc(user.uid, expenseId), {
           receiptUrl: normalizeReceiptUrl(secureUrl),
         });
         await removePendingReceipt(expenseId);
@@ -134,7 +168,7 @@ export function ExpensesProvider({ children }) {
         });
       }
     }
-  }, []);
+  }, [user?.uid]);
 
   useEffect(() => {
     flushPendingReceipts();
@@ -161,13 +195,13 @@ export function ExpensesProvider({ children }) {
   const addExpense = (data) => {
     const title = String(data?.title ?? data?.name ?? data?.nombre ?? '').trim();
     const amount = Number(data?.amount);
-    if (!title || Number.isNaN(amount) || amount <= 0) {
+    if (!user?.uid || !title || Number.isNaN(amount) || amount <= 0) {
       return null;
     }
 
     // Generamos el id del documento localmente con doc() para conocerlo de inmediato
     // incluso sin conexión y poder asociarle un Blob en la cola de IndexedDB.
-    const expenseRef = doc(collection(db, 'expenses'));
+    const expenseRef = doc(getExpensesCollection(user.uid));
 
     const newExpense = {
       title,
@@ -191,7 +225,7 @@ export function ExpensesProvider({ children }) {
   const updateExpense = (id, data) => {
     const title = String(data?.title ?? data?.name ?? data?.nombre ?? '').trim();
     const amount = Number(data?.amount);
-    if (!id || !title || Number.isNaN(amount) || amount <= 0) {
+    if (!user?.uid || !id || !title || Number.isNaN(amount) || amount <= 0) {
       return null;
     }
 
@@ -203,7 +237,7 @@ export function ExpensesProvider({ children }) {
       receiptUrl: normalizeReceiptUrl(data?.receiptUrl),
     };
 
-    updateDoc(doc(db, 'expenses', String(id)), updates).catch((error) => {
+    updateDoc(getExpenseDoc(user.uid, id), updates).catch((error) => {
       console.error('Error al actualizar el gasto en Firestore:', error);
     });
 
@@ -211,13 +245,13 @@ export function ExpensesProvider({ children }) {
   };
 
   const updateExpenseReceipt = useCallback(async (id, receiptUrl) => {
-    if (!id) return;
+    if (!user?.uid || !id) return;
     const normalized = normalizeReceiptUrl(receiptUrl);
     await removePendingReceipt(String(id));
-    await updateDoc(doc(db, 'expenses', String(id)), {
+    await updateDoc(getExpenseDoc(user.uid, id), {
       receiptUrl: normalized,
     });
-  }, []);
+  }, [user?.uid]);
 
   const enqueueReceiptUpload = useCallback(
     async (expenseId, blob, fileName) => {
@@ -236,9 +270,10 @@ export function ExpensesProvider({ children }) {
   }, []);
 
   const removeExpense = (id) => {
+    if (!user?.uid) return;
     const targetId = String(id);
     removePendingReceipt(targetId);
-    deleteDoc(doc(db, 'expenses', targetId)).catch((error) => {
+    deleteDoc(getExpenseDoc(user.uid, targetId)).catch((error) => {
       console.error('Error al eliminar el gasto en Firestore:', error);
     });
   };
@@ -269,6 +304,7 @@ export function ExpensesProvider({ children }) {
   return (
     <ExpensesContext.Provider
       value={{
+        userId: user?.uid ?? null,
         expenses,
         isLoaded,
         addExpense,
